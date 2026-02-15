@@ -1,0 +1,17 @@
+Revealio / Ephemere — One-time secret link
+
+This project is published for visibility. The source code is proprietary
+(see LICENSE).
+
+  • You may inspect and run the code locally for personal evaluation.
+  • Commercial use, redistribution, and public deployment require permission.
+  • Attribution is required if you reuse any part of this project with
+    prior authorization.
+  • The client-side encryption module (public/js/crypto.js) is not included
+    in the public repository; a stub is provided. The reference implementation
+    is not distributed publicly.
+  • Environment files (.env, .env.example), deployment scripts (script/),
+    and public/img/ (images, logo, favicon, OG) are not included in the
+    public repository.
+
+For licensing or collaboration: see the repository contact or website.

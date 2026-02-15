@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/img/favicon.svg">
+  <title>Revealio — One-time secret</title>
+  <meta name="description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
+  <!-- Open Graph (og:url set by script to the actual shared link) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://revealio.tech/">
+  <meta property="og:title" content="Revealio — One-time secret">
+  <meta property="og:description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
+  <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Revealio — One-time secret">
+  <meta name="twitter:description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
+  <meta name="twitter:image" content="https://revealio.tech/img/og-revealio.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
+  <main class="container">
+    <header class="page-header">
+      <div class="logo" aria-hidden="true">
+        <img src="/img/logo.png" alt="" width="72" height="72">
+      </div>
+      <h1>Revealio</h1>
+      <p class="tagline">One-time secret</p>
+      <div class="trust-badges trust-badges--compact">
+        <span class="badge">E2E Encrypted</span>
+        <span class="badge">No logs</span>
+      </div>
+    </header>
+
+    <div id="state" class="state">
+      <p id="msg">Loading…</p>
+      <button type="button" id="reveal" class="btn btn-primary hidden">Reveal secret</button>
+      <p id="txLinkWrap" class="tx-link-wrap hidden">
+        <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" class="tx-link">View transaction</a>
+      </p>
+    </div>
+
+    <!-- Payment required: overlay so it’s unmissable -->
+    <div id="paymentOverlay" class="payment-overlay hidden" aria-hidden="true">
+      <div class="payment-overlay-backdrop"></div>
+      <div class="payment-overlay-box" role="dialog" aria-labelledby="paymentTitle">
+        <h2 id="paymentTitle" class="payment-overlay-title">Payment required</h2>
+        <p class="payment-overlay-desc">Send the amount below to unlock this secret. Same address on all EVM chains.</p>
+        <p class="payment-overlay-amount"><strong id="amount"></strong> <span id="paymentChainName" class="payment-chain"></span></p>
+        <p id="paymentFee" class="payment-overlay-fee hidden"></p>
+
+        <div class="payment-overlay-status">
+          <div class="payment-overlay-progress-ring" aria-hidden="true">
+            <svg viewBox="0 0 36 36" class="payment-progress-svg">
+              <path class="payment-progress-bg" d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31" />
+              <path id="paymentProgressFill" class="payment-progress-fill" stroke-dasharray="0, 100" d="M18 2.5 a 15.5 15.5 0 0 1 0 31 a 15.5 15.5 0 0 1 0 -31" />
+            </svg>
+            <span id="paymentProgressText" class="payment-progress-text">0/5</span>
+          </div>
+          <p id="paymentStatusLabel" class="payment-status-label">Waiting for deposit…</p>
+          <div id="paymentLoader" class="payment-loader"></div>
+        </div>
+
+        <label class="payment-overlay-label">Deposit address</label>
+        <div class="url-wrap">
+          <input type="text" id="pay-address" readonly>
+          <button type="button" id="copy-address" class="btn btn-primary btn-sm">Copy address</button>
+        </div>
+        <p class="payment-overlay-hint">Page updates automatically. Valid after 5 block confirmations.</p>
+      </div>
+    </div>
+
+    <div id="content" class="content hidden">
+      <label>Secret (one-time view)</label>
+      <textarea id="plaintext" readonly></textarea>
+      <button type="button" id="copy-secret" class="btn btn-secondary btn-sm">Copy</button>
+      <p id="txLinkWrapContent" class="tx-link-wrap hidden">
+        <a id="txLinkContent" href="#" target="_blank" rel="noopener noreferrer" class="tx-link">View transaction</a>
+      </p>
+    </div>
+
+    <footer class="site-footer">
+      <p class="footer-about">Encrypted in your browser. Server never sees the secret. One-time view only.</p>
+      <div id="footer-donation" class="footer-donation hidden">
+        <span class="footer-donation-label"><span class="footer-heart" aria-hidden="true">♥</span> Donate (EVM · ETH, USDC, etc.):</span>
+        <div class="footer-donation-wrap">
+          <input type="text" id="donation-address" readonly class="footer-donation-input" aria-label="Donation address">
+          <button type="button" id="copy-donation" class="btn btn-secondary btn-sm">Copy</button>
+        </div>
+      </div>
+      <nav class="footer-links">
+        <a href="mailto:contact@revealio.tech" class="footer-link">Contact</a>
+        <a href="/wiki" class="footer-link">Wiki</a>
+        <a href="https://github.com" class="footer-link footer-link-icon" aria-label="GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+        </a>
+      </nav>
+    </footer>
+  </main>
+  <script>
+    (function () {
+      var u = document.querySelector('meta[property="og:url"]');
+      if (u) u.setAttribute('content', location.href);
+    })();
+  </script>
+  <script type="module" src="/js/reveal.js"></script>
+  <script src="/js/particles.js"></script>
+  <script src="/js/footer.js"></script>
+</body>
+</html>

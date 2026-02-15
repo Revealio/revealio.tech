@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/img/favicon.svg">
+  <title>Documentation — Revealio</title>
+  <meta name="description" content="Revealio technical docs: E2E encryption, architecture, no logs policy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://revealio.tech/wiki">
+  <meta property="og:title" content="Documentation — Revealio">
+  <meta property="og:description" content="Revealio technical docs: E2E encryption, architecture, no logs policy.">
+  <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Documentation — Revealio">
+  <meta name="twitter:description" content="Revealio technical docs: E2E encryption, architecture, no logs policy.">
+  <meta name="twitter:image" content="https://revealio.tech/img/og-revealio.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="wiki-page">
+  <header class="wiki-nav">
+    <div class="wiki-nav-inner">
+      <a href="/" class="wiki-nav-logo">
+        <img src="/img/logo.png" alt="Revealio" width="32" height="32">
+        <span>Revealio</span>
+      </a>
+      <nav class="wiki-nav-links">
+        <a href="/">App</a>
+        <a href="/wiki" class="active">Docs</a>
+        <a href="https://github.com" class="wiki-nav-gh" aria-label="GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wiki-layout">
+    <aside class="wiki-sidebar">
+      <p class="wiki-sidebar-title">On this page</p>
+      <nav class="wiki-toc">
+        <a href="#overview">Overview</a>
+        <a href="#technical-layers">Technical layers</a>
+        <a href="#encryption">Encryption</a>
+        <a href="#no-logs">No logs</a>
+      </nav>
+    </aside>
+
+    <main class="wiki-main">
+      <article class="wiki-docs">
+        <h1 class="wiki-title">Documentation</h1>
+        <p class="wiki-lead">Technical overview of Revealio: end-to-end encryption, architecture, and privacy guarantees.</p>
+
+        <section id="overview">
+          <h2>Overview</h2>
+          <p>With a deployment at <strong>revealio.tech</strong>, links look like: <code>https://revealio.tech/s/</code><em>id</em><code>#</code><em>key</em>. The <em>id</em> is the secret identifier; the <em>key</em> (after the fragment <code>#</code>) is the decryption key and is never sent to the server.</p>
+          <p>Revealio lets you share a secret (password, API key, etc.) via a one-time link. The secret is <strong>encrypted in your browser</strong> before it is sent. The server only stores ciphertext and never has access to the decryption key or the plaintext. When the recipient opens the link once, the secret is decrypted in their browser and then <strong>permanently deleted</strong> from the server.</p>
+        </section>
+
+        <section id="technical-layers">
+          <h2>Technical layers</h2>
+          <ol class="wiki-list">
+            <li><strong>Client-side encryption</strong> — The secret is encrypted in the browser using the Web Crypto API. The raw key is generated on the client and never sent to the server.</li>
+            <li><strong>Key in the URL fragment</strong> — The decryption key is placed in the URL after <code>#</code>. Fragments are not sent to the server over HTTP, so the key never leaves the user's device in transit to us.</li>
+            <li><strong>Server stores only ciphertext</strong> — We store <code>iv</code> + <code>ciphertext</code> (and metadata like TTL, payment flag). No plaintext, no key.</li>
+            <li><strong>One-time read</strong> — When the secret is fetched for reveal, it is decrypted client-side and then the server deletes the entry immediately. No second view.</li>
+          </ol>
+        </section>
+
+        <section id="encryption">
+          <h2>Encryption</h2>
+          <ul class="wiki-list">
+            <li><strong>Algorithm:</strong> AES-256-GCM (authenticated encryption).</li>
+            <li><strong>Key derivation:</strong> HKDF-SHA256 from a 256-bit random key. The secret id is bound into the derivation info so each secret uses a unique AES key.</li>
+            <li><strong>Additional authenticated data (AAD):</strong> Version string + secret id, so ciphertext cannot be reused for another id.</li>
+            <li><strong>IV:</strong> 12-byte random nonce per encryption (stored with the ciphertext; safe for GCM).</li>
+          </ul>
+          <p>The encryption and decryption logic runs entirely in the browser (see <code>crypto.js</code>). The server never sees the key or the plaintext.</p>
+        </section>
+
+        <section id="no-logs">
+          <h2>No logs</h2>
+          <ul class="wiki-list">
+            <li><strong>No plaintext ever</strong> — The server never receives or stores the secret in clear form. Only base64-encoded IV + ciphertext are stored.</li>
+            <li><strong>In-memory store</strong> — Secrets are kept in process memory (e.g. a Map). No database, no disk persistence of secret content.</li>
+            <li><strong>Single view then delete</strong> — After one successful fetch for reveal, the entry is removed. No history of the secret content on the server.</li>
+            <li><strong>Optional payment</strong> — If payment is required, the server only tracks deposit address, amount, chain, and confirmation count — not the secret itself.</li>
+          </ul>
+          <p>We do not log secret content, decryption keys, or any data that could be used to recover the secret. Use the link only over a trusted channel (e.g. E2E-encrypted chat), since anyone with the full URL (including the <code>#...</code> part) can open the secret once.</p>
+        </section>
+      </article>
+
+      <footer class="wiki-footer">
+        <p>Secrets encrypted in your browser (AES-256-GCM). Server never sees or stores plaintext. One-time view only.</p>
+        <div id="wiki-footer-donation" class="footer-donation hidden">
+          <span class="footer-donation-label"><span class="footer-heart" aria-hidden="true">♥</span> Donate (EVM · ETH, USDC, etc.):</span>
+          <div class="footer-donation-wrap">
+            <input type="text" id="wiki-donation-address" readonly class="footer-donation-input" aria-label="Donation address">
+            <button type="button" id="wiki-copy-donation" class="btn btn-secondary btn-sm">Copy</button>
+          </div>
+        </div>
+        <nav class="footer-links" style="margin-top:0.75rem;">
+          <a href="mailto:contact@revealio.tech" class="footer-link">Contact</a>
+          <a href="/" class="footer-link">Home</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+  <script src="/js/footer.js"></script>
+</body>
+</html>

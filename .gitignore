@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.example
+*.log
+.DS_Store
+
+# Encryption module: not distributed in public repo (see README)
+public/js/crypto.js
+
+# Deploy and verify scripts: not in public repo
+script/
+
+# Images / assets: not in public repo
+public/img/

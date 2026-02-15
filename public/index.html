@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/img/favicon.svg">
+  <title>Revealio — One-time secret link</title>
+  <meta name="description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs, server never sees your secret.">
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://revealio.tech/">
+  <meta property="og:title" content="Revealio — One-time secret link">
+  <meta property="og:description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs, server never sees your secret.">
+  <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
+  <meta property="og:locale" content="en_US">
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Revealio — One-time secret link">
+  <meta name="twitter:description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs.">
+  <meta name="twitter:image" content="https://revealio.tech/img/og-revealio.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
+  <main class="container">
+    <header class="page-header">
+      <div class="logo" aria-hidden="true">
+        <img src="/img/logo.png" alt="" width="72" height="72">
+      </div>
+      <h1>Revealio</h1>
+      <p class="tagline">Encrypted secret, open once then gone</p>
+      <div class="trust-badges">
+        <span class="badge">E2E Encrypted</span>
+        <span class="badge">100% no logs</span>
+        <span class="badge">Server never sees your secret</span>
+        <span class="badge">One-time view</span>
+      </div>
+    </header>
+
+    <form id="form" class="form">
+      <div class="field">
+        <label for="secret">Secret (password, API key…)</label>
+        <textarea id="secret" name="secret" rows="4" required autocomplete="off" placeholder="Paste the text to share…"></textarea>
+      </div>
+      <div class="field">
+        <label for="ttl">Expires in</label>
+        <select id="ttl" name="ttl">
+          <option value="60">1 hour</option>
+          <option value="1440" selected>24 hours</option>
+          <option value="10080">7 days</option>
+        </select>
+      </div>
+      <div class="field field-payment">
+        <label class="checkbox-label">
+          <input type="checkbox" id="requirePayment" name="requirePayment">
+          <span>Require micro-payment to unlock</span>
+        </label>
+        <div id="paymentOptions" class="payment-options hidden">
+          <label for="paymentChain">Chain</label>
+          <select id="paymentChain" name="paymentChain">
+            <option value="8453">Base</option>
+            <option value="42161">Arbitrum</option>
+            <option value="1">Ethereum</option>
+            <option value="10">Optimism</option>
+          </select>
+          <label for="paymentAsset">Payment method</label>
+          <select id="paymentAsset" name="paymentAsset">
+            <option value="ETH">ETH</option>
+            <option value="USDC">USDC</option>
+            <option value="USDT">USDT</option>
+          </select>
+          <label for="paymentAmount" id="paymentAmountLabel">Amount (ETH)</label>
+          <input type="text" id="paymentAmount" name="paymentAmount" value="0.001" placeholder="0.001" inputmode="decimal">
+          <div id="creatorWalletBlock" class="creator-wallet-block hidden">
+            <label for="creatorWallet">Your wallet to receive 90% (optional)</label>
+            <input type="text" id="creatorWallet" name="creatorWallet" placeholder="0x…" autocomplete="off">
+            <p class="field-hint">Deploy a unique deposit address (you pay gas); 90% to you, 10% to platform. RevealioFactory on this chain.</p>
+          </div>
+        </div>
+      </div>
+      <button type="submit" id="submit" class="btn btn-primary">
+        <span class="btn-text">Create link</span>
+        <span class="btn-loader hidden" aria-hidden="true"></span>
+      </button>
+    </form>
+
+    <div id="result" class="result hidden">
+      <p>Link created. Share it once — it will only work the first time it’s opened.</p>
+      <div id="resultPayment" class="result-payment hidden">
+        <p class="result-payment-title">Payment required</p>
+        <div id="paymentAddressLoading" class="payment-address-loading hidden">
+          <span class="payment-address-spinner"></span>
+          <span>Generating address…</span>
+        </div>
+        <div id="deployForwarderBlock" class="deploy-forwarder hidden">
+          <p class="deploy-forwarder-text" id="deployForwarderText">To get a unique deposit address (90% to you, 10% to platform), deploy it now. You pay the gas.</p>
+          <button type="button" id="deployForwarderBtn" class="btn btn-primary">
+            <span class="btn-text">Deploy deposit address</span>
+            <span class="btn-loader hidden" aria-hidden="true"></span>
+          </button>
+          <p id="deployForwarderNoFactory" class="deploy-forwarder-no-factory hidden"></p>
+          <p id="deployForwarderStatus" class="deploy-forwarder-status hidden"></p>
+        </div>
+        <p id="resultPaymentDesc" class="result-payment-desc">Recipient must send <strong id="resultAmount"></strong> on <strong id="resultChain"></strong> to the address below.</p>
+        <p id="resultFee" class="result-fee hidden"></p>
+        <label>Deposit address</label>
+        <div class="url-wrap">
+          <input type="text" id="paymentAddress" readonly placeholder="Deploy above to get address">
+          <button type="button" id="copyAddress" class="btn btn-secondary btn-sm">Copy</button>
+        </div>
+      </div>
+      <label>Link to share (key is in the URL after #)</label>
+      <div class="url-wrap">
+        <input type="text" id="url" readonly>
+        <button type="button" id="copy" class="btn btn-secondary btn-sm">Copy</button>
+      </div>
+      <p class="warn">Don’t share this link over an insecure channel. The decryption key is in the URL (after #).</p>
+    </div>
+
+    <footer class="site-footer">
+      <p class="footer-about">Secrets are encrypted in your browser (AES-256-GCM) before sending. The server never sees or stores the plaintext. Each link works once only.</p>
+      <div id="footer-donation" class="footer-donation hidden">
+        <span class="footer-donation-label"><span class="footer-heart" aria-hidden="true">♥</span> Donate (EVM · ETH, USDC, etc.):</span>
+        <div class="footer-donation-wrap">
+          <input type="text" id="donation-address" readonly class="footer-donation-input" aria-label="Donation address">
+          <button type="button" id="copy-donation" class="btn btn-secondary btn-sm">Copy</button>
+        </div>
+      </div>
+      <nav class="footer-links">
+        <a href="mailto:contact@revealio.tech" class="footer-link">Contact</a>
+        <a href="/wiki" class="footer-link">Wiki</a>
+        <a href="https://github.com" class="footer-link footer-link-icon" aria-label="GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+        </a>
+      </nav>
+    </footer>
+  </main>
+  <script type="module" src="/js/create.js"></script>
+  <script src="/js/particles.js"></script>
+  <script src="/js/footer.js"></script>
+</body>
+</html>

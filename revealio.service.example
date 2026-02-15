@@ -1,0 +1,27 @@
+# Service systemd pour Revealio / Ephemere
+# Installation:
+#   sudo cp revealio.service.example /etc/systemd/system/revealio.service
+#   sudo nano /etc/systemd/system/revealio.service  # vérifier User, WorkingDirectory, chemin node
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable revealio
+#   sudo systemctl start revealio
+#   sudo systemctl status revealio
+
+[Unit]
+Description=Revealio one-time secret link
+After=network.target
+
+[Service]
+Type=simple
+User=justin
+Group=justin
+WorkingDirectory=/opt/ephemere
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/ephemere/.env
+Environment=PORT=3010
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,44 @@
+/**
+ * Stub: client-side encryption module.
+ * The reference implementation is not distributed in the public repository.
+ * Copy this file to crypto.js and implement the exports, or replace with
+ * the reference implementation if you have it.
+ *
+ * Required exports:
+ *   - generateKey() -> Uint8Array(32)
+ *   - encrypt(plaintext, rawKey, secretId) -> Promise<{ iv, ciphertext }>
+ *   - decrypt(iv, ciphertext, rawKey, secretId) -> Promise<string>
+ *   - keyToFragment(keyBytes) -> string
+ *   - fragmentToKey(fragment) -> Uint8Array
+ */
+
+const MSG = 'Crypto module not included in public distribution.';
+
+export function generateKey() {
+  return new Uint8Array(32);
+}
+
+export async function deriveKey() {
+  throw new Error(MSG);
+}
+
+export async function encrypt() {
+  throw new Error(MSG);
+}
+
+export async function decrypt() {
+  throw new Error(MSG);
+}
+
+export function keyToFragment(keyBytes) {
+  if (!keyBytes || keyBytes.length !== 32) throw new Error(MSG);
+  return btoa(String.fromCodePoint(...keyBytes))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function fragmentToKey(fragment) {
+  const s = (fragment && fragment.startsWith) && fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  if (!s) throw new Error(MSG);
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return new Uint8Array([...bin].map((c) => c.charCodeAt(0)));
+}
