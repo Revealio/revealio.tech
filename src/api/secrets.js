@@ -26,6 +26,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
+  "connect-src 'self' https://api.coingecko.com",
   "frame-ancestors 'none'",
   "form-action 'self'",
 ].join('; ');
@@ -131,6 +132,7 @@ export function register(app) {
     if (!entry || !entry.ciphertext) {
       return res.status(404).json({ error: 'Secret introuvable ou déjà ouvert' });
     }
+    store.extendExpiryForPaymentView(id);
     const paid = store.isPaid(id);
     const payment = store.getPayment(id);
     const needsPayment = !!entry.requiresPayment && !paid;

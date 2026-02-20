@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="apple-touch-icon" href="/img/favicon.svg">
+  <title>Revealio — Deploy deposit address</title>
+  <meta name="description" content="Deploy your unique payment address for a Revealio secret. One-time setup, you pay gas on Base.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://revealio.tech/deploy">
+  <meta property="og:site_name" content="Revealio">
+  <meta property="og:title" content="Revealio — Deploy deposit address">
+  <meta property="og:description" content="Deploy your unique payment address for a Revealio secret. One-time setup on Base.">
+  <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Revealio — Deploy deposit address">
+  <meta name="twitter:description" content="Deploy your unique payment address for a Revealio secret. One-time setup on Base.">
+  <meta name="theme-color" content="#0d0d0d">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div class="logo" aria-hidden="true">
+        <img src="/img/logo.png" alt="" width="72" height="72">
+      </div>
+      <h1>Revealio</h1>
+      <p class="tagline">Deploy your unique deposit address (90% to you)</p>
+    </header>
+
+    <div id="deployApp" class="form">
+      <p id="deployIntro" class="field-hint">Tap the button below to sign the deploy transaction in your wallet (you pay the gas on Base).</p>
+      <p id="deployMobileHint" class="field-hint hidden">On mobile: if no wallet appeared, open this page inside MetaMask (Menu → Browser → paste this page URL), then tap the button.</p>
+      <p id="deployError" class="deploy-forwarder-status hidden" style="color: var(--accent);"></p>
+      <button type="button" id="deployBtn" class="btn btn-primary">
+        <span class="btn-text">Deploy deposit address</span>
+        <span class="btn-loader hidden" aria-hidden="true"></span>
+      </button>
+      <div id="deploySuccess" class="result-payment hidden">
+        <p class="result-payment-title">Deployed</p>
+        <label>Deposit address</label>
+        <div class="url-wrap">
+          <input type="text" id="deployAddress" readonly>
+          <button type="button" id="copyAddressBtn" class="btn btn-secondary btn-sm">Copy</button>
+        </div>
+        <p class="field-hint">Return to the app and tap "Refresh address".</p>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/js/deploy.js"></script>
+</body>
+</html>

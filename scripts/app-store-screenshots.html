@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revealio — App Store screenshot generator</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --surface: #141416;
+      --border: #2a2a2e;
+      --text: #fafafa;
+      --textDim: #a1a1aa;
+      --accent: #22c55e;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    h1 { font-size: 1.5rem; margin: 0 0 8px; font-weight: 600; }
+    .subtitle { color: var(--textDim); font-size: 0.9rem; margin-bottom: 24px; }
+    .layout { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      flex: 0 1 420px;
+    }
+    .panel h2 { font-size: 1rem; margin: 0 0 16px; font-weight: 600; color: var(--textDim); }
+    .slide-list { display: flex; flex-direction: column; gap: 12px; }
+    .slide-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .slide-card h3 { font-size: 0.85rem; margin: 0 0 8px; font-weight: 600; }
+    .slide-card input[type="text"], .slide-card textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+    .slide-card textarea { min-height: 48px; resize: vertical; }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      color: var(--textDim);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-top: 8px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(34,197,94,0.05); }
+    .drop-zone img { max-width: 100%; max-height: 200px; border-radius: 8px; object-fit: contain; }
+    .drop-zone.has-image { min-height: 80px; }
+    .btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.secondary { background: var(--border); color: var(--text); }
+    .preview-wrap {
+      position: sticky;
+      top: 24px;
+      flex: 0 0 400px;
+    }
+    .preview-canvas-wrap {
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .preview-canvas-wrap canvas { display: block; width: 100%; height: auto; }
+    .presets {
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .presets button {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .presets button:hover { border-color: var(--accent); color: var(--accent); }
+    .hidden-input { display: none; }
+    .size-note { font-size: 0.75rem; color: var(--textDim); margin-top: 8px; }
+    .mockup-zone { margin-bottom: 12px; }
+    .mockup-drop { min-height: 56px; }
+  </style>
+</head>
+<body>
+  <h1>Revealio — App Store screenshots</h1>
+  <p class="subtitle">Jusqu’à 10 captures d’écran (et 3 aperçus vidéo). Choisis le format ci‑dessous, glisse tes captures, exporte en PNG.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Slides (3 à 5 recommandés)</h2>
+      <p class="size-note" style="margin-bottom:12px;">Conseil : privilégie les écrans qui montrent un <strong>résultat</strong> (lien créé, paiement confirmé, secret révélé) plutôt que le formulaire vide — ça donne plus envie.</p>
+      <div class="presets">
+        <button type="button" data-preset="1">Slide 1 : Accroche</button>
+        <button type="button" data-preset="2">Slide 2 : Créer</button>
+        <button type="button" data-preset="3">Slide 3 : Paiement</button>
+        <button type="button" data-preset="4">Slide 4 : Révéler</button>
+        <button type="button" data-preset="5">Slide 5 : Confiance</button>
+      </div>
+      <div id="slideList" class="slide-list"></div>
+      <button type="button" class="btn secondary" id="addSlide">+ Ajouter une slide</button>
+    </div>
+
+    <div class="panel preview-wrap">
+      <h2>Aperçu & export</h2>
+      <p class="size-note" style="margin-bottom:8px;">Style :</p>
+      <select id="layoutSelect" style="margin-bottom:12px;padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);width:100%;font-size:0.9rem;">
+        <option value="mockup">Mockup iPhone (image)</option>
+        <option value="frame">Cadre dessiné</option>
+        <option value="full">Plein écran (bandeaux)</option>
+      </select>
+      <div id="mockupZone" class="mockup-zone">
+        <p class="size-note" style="margin-bottom:6px;">Mockup (écran noir = zone de la capture) :</p>
+        <div id="mockupDrop" class="drop-zone mockup-drop">Glisse ton mockup ici ou <u>choisir un fichier</u></div>
+        <div id="mockupPreview" style="display:none; margin-top:8px; max-height:120px; border-radius:8px; overflow:hidden; border:1px solid var(--border);"></div>
+        <p class="size-note" style="margin:8px 0 4px;">Zone écran dans le mockup (% — à ajuster si besoin) :</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+          <label>Gauche <input type="number" id="screenLeft" value="30.5" min="0" max="100" step="0.5" style="width:4rem;padding:4px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);"></label>
+          <label>Haut <input type="number" id="screenTop" value="7.5" min="0" max="100" step="0.5" style="width:4rem;padding:4px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);"></label>
+          <label>Largeur <input type="number" id="screenWidth" value="39" min="1" max="100" step="0.5" style="width:4rem;padding:4px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);"></label>
+          <label>Hauteur <input type="number" id="screenHeight" value="85" min="1" max="100" step="0.5" style="width:4rem;padding:4px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);"></label>
+        </div>
+        <p class="size-note" style="margin:4px 0 2px;">Marge interne (si la capture dépasse le cadre) :</p>
+        <label><input type="number" id="screenInset" value="8" min="0" max="20" step="1" style="width:3rem;padding:4px;border-radius:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);"> % chaque côté</label>
+      </div>
+      <p class="size-note" style="margin-bottom:8px;">Format App Store :</p>
+      <select id="sizeSelect" style="margin-bottom:12px;padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);width:100%;font-size:0.9rem;">
+        <option value="1242-2688">1242 × 2688 px (portrait)</option>
+        <option value="2688-1242">2688 × 1242 px (paysage)</option>
+        <option value="1284-2778">1284 × 2778 px (portrait)</option>
+        <option value="2778-1284">2778 × 1284 px (paysage)</option>
+      </select>
+      <div class="preview-canvas-wrap">
+        <canvas id="preview" width="1242" height="2688"></canvas>
+      </div>
+      <label style="display:block; margin-top:12px;">
+        <span>Slide à prévisualiser / exporter :</span>
+        <select id="currentSlideSelect" style="margin-left:8px;padding:6px 10px;border-radius:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);"></select>
+      </label>
+      <button type="button" class="btn" id="downloadBtn">Télécharger PNG</button>
+      <p class="size-note">Dimensions acceptées par App Store Connect. Jusqu’à 10 captures.</p>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" class="hidden-input" accept="image/*">
+  <input type="file" id="mockupInput" class="hidden-input" accept="image/*">
+
+  <script>
+    const SIZES = {
+      '1242-2688': { w: 1242, h: 2688 },
+      '2688-1242': { w: 2688, h: 1242 },
+      '1284-2778': { w: 1284, h: 2778 },
+      '2778-1284': { w: 2778, h: 1284 },
+    };
+    const PRESETS = {
+      1: { title: 'Share a secret. Once.', subtitle: 'E2E encrypted. No logs. One-time view.', hint: 'Écran d’accueil (Create)' },
+      2: { title: 'Link ready in one tap', subtitle: 'Copy, send. Optional paywall. You choose the expiry.', hint: 'Écran succès après « Create link » (lien à copier)' },
+      3: { title: 'Pay to unlock — then reveal', subtitle: 'Crypto on Base. Same address, any EVM wallet.', hint: 'Écran Reveal avec « Payment required »' },
+      4: { title: 'One view. Then it’s gone.', subtitle: 'Decrypt in the app. Server never sees the secret.', hint: 'Écran après « Reveal » (secret affiché)' },
+      5: { title: 'Privacy by design', subtitle: 'End-to-end encryption. No logs. Open source.', hint: 'Écran Docs ou accueil' },
+    };
+
+    let slides = [
+      { title: PRESETS[1].title, subtitle: PRESETS[1].subtitle, hint: PRESETS[1].hint, image: null },
+      { title: PRESETS[2].title, subtitle: PRESETS[2].subtitle, hint: PRESETS[2].hint, image: null },
+      { title: PRESETS[3].title, subtitle: PRESETS[3].subtitle, hint: PRESETS[3].hint, image: null },
+    ];
+
+    const preview = document.getElementById('preview');
+    const ctx = preview.getContext('2d');
+    const slideListEl = document.getElementById('slideList');
+    const currentSlideSelect = document.getElementById('currentSlideSelect');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const fileInput = document.getElementById('fileInput');
+    const mockupInput = document.getElementById('mockupInput');
+    const addSlideBtn = document.getElementById('addSlide');
+
+    let mockupImage = null;
+    let mockupBlobUrl = null;
+
+    function getSize() {
+      const key = document.getElementById('sizeSelect').value;
+      return SIZES[key] || SIZES['1242-2688'];
+    }
+
+    function resizeCanvas() {
+      const { w, h } = getSize();
+      preview.width = w;
+      preview.height = h;
+      redrawPreview();
+    }
+
+    function isFrameLayout() {
+      return document.getElementById('layoutSelect').value === 'frame';
+    }
+
+    function isMockupLayout() {
+      return document.getElementById('layoutSelect').value === 'mockup';
+    }
+
+    function getScreenZone() {
+      return {
+        left: Number(document.getElementById('screenLeft')?.value) || 30.5,
+        top: Number(document.getElementById('screenTop')?.value) || 7.5,
+        width: Number(document.getElementById('screenWidth')?.value) || 39,
+        height: Number(document.getElementById('screenHeight')?.value) || 85,
+      };
+    }
+
+    function renderSlide(index) {
+      const { w: W, h: H } = getSize();
+      const s = slides[index];
+      if (!s) return;
+      const isLandscape = W > H;
+      const useMockup = isMockupLayout() && mockupImage && mockupImage.complete && mockupImage.naturalWidth > 0;
+      const useFrame = isFrameLayout();
+
+      if (isMockupLayout() && (!mockupImage || !mockupImage.complete || !mockupImage.naturalWidth)) {
+        ctx.fillStyle = '#0a0a0b';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#71717a';
+        ctx.font = '24px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Charge un mockup ci-dessus (glisse ou choisis un fichier)', W / 2, H / 2 - 20);
+        ctx.fillStyle = '#52525b';
+        ctx.font = '18px system-ui, sans-serif';
+        ctx.fillText('Style « Mockup iPhone (image) » sélectionné', W / 2, H / 2 + 20);
+        return;
+      }
+
+      if (useMockup) {
+        const mw = mockupImage.naturalWidth;
+        const mh = mockupImage.naturalHeight;
+        if (!mw || !mh) return;
+
+        const gradientBg = ctx.createLinearGradient(0, 0, W, H);
+        gradientBg.addColorStop(0, '#0a0a0b');
+        gradientBg.addColorStop(0.5, '#111113');
+        gradientBg.addColorStop(1, '#0a0a0b');
+        ctx.fillStyle = gradientBg;
+        ctx.fillRect(0, 0, W, H);
+
+        const titleBlockH = isLandscape ? 100 : 220;
+        const footerBlockH = isLandscape ? 88 : 120;
+        const availableH = H - titleBlockH - footerBlockH;
+        const scale = availableH / mh;
+        const drawW = mw * scale;
+        const drawH = availableH;
+        let srcX = 0, srcW = mw, destX = (W - drawW) / 2, destW = drawW;
+        if (drawW > W) {
+          srcX = (mw - W / scale) / 2;
+          srcW = W / scale;
+          destX = 0;
+          destW = W;
+        }
+
+        const z = getScreenZone();
+        const scaleToDest = destW / srcW;
+        let sx = destX + ((z.left / 100) * mw - srcX) * scaleToDest;
+        let sy = titleBlockH + (z.top / 100) * drawH;
+        let sw = (z.width / 100) * mw * scaleToDest;
+        let sh = (z.height / 100) * drawH;
+        const insetPct = (Number(document.getElementById('screenInset')?.value) || 8) / 100;
+        const inset = Math.min(sw, sh) * Math.min(0.2, Math.max(0, insetPct));
+        sx += inset;
+        sy += inset;
+        sw -= inset * 2;
+        sh -= inset * 2;
+        const screenR = Math.max(4, Math.min(sw, sh) * 0.04);
+
+        let img = s.image;
+        if (img && img.complete && img.naturalWidth) {
+          const iw = img.naturalWidth, ih = img.naturalHeight;
+          const iscale = Math.min(sw / iw, sh / ih);
+          const drawImgW = iw * iscale;
+          const drawImgH = ih * iscale;
+          const dx = sx + (sw - drawImgW) / 2;
+          const dy = sy + (sh - drawImgH) / 2;
+          ctx.save();
+          roundRect(ctx, sx, sy, sw, sh, screenR);
+          ctx.clip();
+          ctx.drawImage(img, 0, 0, iw, ih, dx, dy, drawImgW, drawImgH);
+          ctx.restore();
+        }
+
+        try {
+          ctx.drawImage(mockupImage, srcX, 0, srcW, mh, destX, titleBlockH, destW, drawH);
+        } catch (e) {
+          ctx.fillStyle = '#3f3f46';
+          ctx.font = '20px system-ui,sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Impossible d\'afficher le mockup', W / 2, H / 2);
+          return;
+        }
+
+        const titleY = isLandscape ? 36 : 72;
+        const titleMaxW = W - 80;
+        if (s.title) {
+          ctx.fillStyle = '#fafafa';
+          ctx.font = `bold ${isLandscape ? 40 : 60}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          const titleLines = wrapText(ctx, s.title, titleMaxW);
+          let ty = titleY;
+          titleLines.forEach((line) => { ctx.fillText(line, W / 2, ty); ty += isLandscape ? 46 : 68; });
+          if (s.subtitle) {
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = `${isLandscape ? 26 : 34}px system-ui, sans-serif`;
+            ctx.fillText(s.subtitle, W / 2, ty + (isLandscape ? 10 : 16));
+          }
+        }
+        const footerY = H - 72;
+        ctx.fillStyle = '#22c55e';
+        ctx.font = `bold ${isLandscape ? 28 : 36}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Revealio', W / 2, footerY);
+        ctx.fillStyle = '#71717a';
+        ctx.font = `${isLandscape ? 18 : 24}px system-ui, sans-serif`;
+        ctx.fillText('One-time secret · E2E encrypted', W / 2, H - 32);
+        return;
+      }
+
+      if (useFrame) {
+        const iPhoneAspect = 1290 / 2796;
+        const pad = isLandscape ? H * 0.05 : W * 0.05;
+        let phoneW, phoneH, phoneX, phoneY;
+        if (isLandscape) {
+          phoneH = H * 0.7;
+          phoneW = phoneH * iPhoneAspect;
+          phoneX = (W - phoneW) / 2;
+          phoneY = (H - phoneH) / 2;
+        } else {
+          phoneH = H * 0.76;
+          phoneW = phoneH * iPhoneAspect;
+          phoneX = (W - phoneW) / 2;
+          phoneY = H * 0.1;
+        }
+        const cornerR = Math.min(phoneW * 0.08, phoneH * 0.035);
+        const bezel = Math.max(6, phoneW * 0.012);
+        const islandW = phoneW * 0.28;
+        const islandH = Math.max(14, phoneH * 0.013);
+        const islandY = phoneY + bezel + islandH * 1.2;
+        const innerX = phoneX + bezel;
+        const innerY = phoneY + bezel;
+        const innerW = phoneW - bezel * 2;
+        const innerH = phoneH - bezel * 2;
+        const innerR = cornerR - bezel * 0.5;
+
+        const gradientBg = ctx.createLinearGradient(0, 0, W, H);
+        gradientBg.addColorStop(0, '#0f0f11');
+        gradientBg.addColorStop(0.5, '#141418');
+        gradientBg.addColorStop(1, '#0a0a0b');
+        ctx.fillStyle = gradientBg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#1c1c1e';
+        roundRect(ctx, phoneX, phoneY, phoneW, phoneH, cornerR);
+        ctx.fill();
+        ctx.strokeStyle = '#3a3a3c';
+        ctx.lineWidth = Math.max(1.5, bezel * 0.6);
+        ctx.stroke();
+
+        ctx.fillStyle = '#000';
+        roundRect(ctx, innerX, innerY, innerW, innerH, innerR);
+        ctx.fill();
+
+        ctx.fillStyle = '#000';
+        pillRect(ctx, phoneX + (phoneW - islandW) / 2, islandY - islandH / 2, islandW, islandH);
+        ctx.fill();
+
+        let img = s.image;
+        if (img && img.complete && img.naturalWidth) {
+          const iw = img.naturalWidth, ih = img.naturalHeight;
+          const scale = Math.max(innerW / iw, innerH / ih);
+          const sx = (iw - innerW / scale) / 2, sy = (ih - innerH / scale) / 2;
+          ctx.save();
+          ctx.beginPath();
+          roundRect(ctx, innerX, innerY, innerW, innerH, innerR);
+          ctx.clip();
+          ctx.drawImage(img, sx, sy, innerW / scale, innerH / scale, innerX, innerY, innerW, innerH);
+          ctx.restore();
+          ctx.fillStyle = '#000';
+          pillRect(ctx, phoneX + (phoneW - islandW) / 2, islandY - islandH / 2, islandW, islandH);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#141416';
+          roundRect(ctx, innerX, innerY, innerW, innerH, innerR);
+          ctx.fill();
+          ctx.fillStyle = '#3f3f46';
+          ctx.font = '22px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Glisse une capture ici', innerX + innerW / 2, innerY + innerH / 2 - 12);
+          ctx.fillText(`${W} × ${H} px`, innerX + innerW / 2, innerY + innerH / 2 + 18);
+        }
+
+        const titleY = isLandscape ? H * 0.02 : 48;
+        const titleMaxW = W - 60;
+        if (s.title) {
+          ctx.fillStyle = '#fafafa';
+          ctx.font = `bold ${isLandscape ? 32 : 48}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          const titleLines = wrapText(ctx, s.title, titleMaxW);
+          let ty = titleY;
+          titleLines.forEach((line) => { ctx.fillText(line, W / 2, ty); ty += isLandscape ? 38 : 56; });
+          if (s.subtitle) {
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = `${isLandscape ? 20 : 28}px system-ui, sans-serif`;
+            ctx.fillText(s.subtitle, W / 2, ty + (isLandscape ? 8 : 12));
+          }
+        }
+
+        const footerY = H - (isLandscape ? 36 : 56);
+        ctx.fillStyle = '#22c55e';
+        ctx.font = `bold ${isLandscape ? 22 : 28}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Revealio', W / 2, footerY);
+        ctx.fillStyle = '#71717a';
+        ctx.font = `${isLandscape ? 14 : 18}px system-ui, sans-serif`;
+        ctx.fillText('One-time secret · E2E encrypted', W / 2, H - (isLandscape ? 14 : 22));
+        return;
+      }
+
+      ctx.fillStyle = '#0a0a0b';
+      ctx.fillRect(0, 0, W, H);
+
+      let img2 = s.image;
+      if (img2 && img2.complete && img2.naturalWidth) {
+        const iw = img2.naturalWidth, ih = img2.naturalHeight;
+        const scale = Math.max(W / iw, H / ih);
+        const sx = (iw - W / scale) / 2, sy = (ih - H / scale) / 2;
+        ctx.drawImage(img2, sx, sy, W / scale, H / scale, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = '#141416';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#3f3f46';
+        const fs = Math.min(24, W / 50);
+        ctx.font = `${fs}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Glisse une capture ici', W / 2, H / 2 - 15);
+        ctx.fillText(`${W} × ${H} px`, W / 2, H / 2 + 15);
+      }
+
+      const titleBarH = isLandscape ? 80 : 140;
+      const gradient = ctx.createLinearGradient(0, 0, 0, titleBarH);
+      gradient.addColorStop(0, 'rgba(10,10,11,0.95)');
+      gradient.addColorStop(1, 'rgba(10,10,11,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, W, titleBarH);
+
+      if (s.title) {
+        ctx.fillStyle = '#fafafa';
+        const titleFont = isLandscape ? 28 : 42;
+        ctx.font = `bold ${titleFont}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        const titleLines = wrapText(ctx, s.title, W - 80);
+        let y = isLandscape ? 32 : 52;
+        const lineHeight = isLandscape ? 32 : 48;
+        titleLines.forEach((line) => { ctx.fillText(line, W / 2, y); y += lineHeight; });
+        if (s.subtitle) {
+          ctx.fillStyle = '#a1a1aa';
+          ctx.font = `${isLandscape ? 18 : 28}px system-ui, sans-serif`;
+          ctx.fillText(s.subtitle, W / 2, Math.min(y + (isLandscape ? 22 : 36), titleBarH - 12));
+        }
+      }
+
+      const bottomBarH = isLandscape ? 56 : 100;
+      const gradientBottom = ctx.createLinearGradient(0, H - bottomBarH, 0, H);
+      gradientBottom.addColorStop(0, 'rgba(10,10,11,0)');
+      gradientBottom.addColorStop(1, 'rgba(10,10,11,0.9)');
+      ctx.fillStyle = gradientBottom;
+      ctx.fillRect(0, H - bottomBarH, W, bottomBarH);
+      ctx.fillStyle = '#22c55e';
+      ctx.font = `bold ${isLandscape ? 20 : 32}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Revealio', W / 2, H - (isLandscape ? 28 : 44));
+      ctx.fillStyle = '#71717a';
+      ctx.font = `${isLandscape ? 14 : 24}px system-ui, sans-serif`;
+      ctx.fillText('One-time secret · E2E encrypted', W / 2, H - (isLandscape ? 10 : 12));
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const R = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + R, y);
+      ctx.lineTo(x + w - R, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + R);
+      ctx.lineTo(x + w, y + h - R);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - R, y + h);
+      ctx.lineTo(x + R, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - R);
+      ctx.lineTo(x, y + R);
+      ctx.quadraticCurveTo(x, y, x + R, y);
+      ctx.closePath();
+    }
+
+    function pillRect(ctx, x, y, w, h) {
+      const r = Math.min(h / 2, w / 2);
+      ctx.beginPath();
+      ctx.arc(x + r, y + r, r, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.lineTo(x + w - r, y + h);
+      ctx.arc(x + w - r, y + h - r, r, Math.PI * 1.5, Math.PI * 0.5);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        const m = ctx.measureText(test);
+        if (m.width > maxWidth && line) { lines.push(line); line = w; } else line = test;
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function redrawPreview() {
+      const i = parseInt(currentSlideSelect.value, 10) || 0;
+      renderSlide(i);
+    }
+
+    function syncSelect() {
+      currentSlideSelect.innerHTML = slides.map((_, i) => `<option value="${i}">Slide ${i + 1}${slides[i].title ? ' — ' + slides[i].title.slice(0, 30) + '…' : ''}</option>`).join('');
+      redrawPreview();
+    }
+
+    function addSlide(data = {}) {
+      slides.push({
+        title: data.title || '',
+        subtitle: data.subtitle || '',
+        hint: data.hint || '',
+        image: data.image || null,
+      });
+      syncSelect();
+      renderSlideCards();
+    }
+
+    function setSlideImage(index, file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        slides[index].image = img;
+        if (parseInt(currentSlideSelect.value, 10) === index) redrawPreview();
+        renderSlideCards();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function renderSlideCards() {
+      slideListEl.innerHTML = slides.map((s, i) => {
+        const hasImg = s.image && s.image.complete && s.image.naturalWidth;
+        return `
+          <div class="slide-card" data-index="${i}">
+            <h3>Slide ${i + 1}</h3>
+            ${s.hint ? `<p class="size-note" style="margin:0 0 8px;">${escapeAttr(s.hint)}</p>` : ''}
+            <input type="text" placeholder="Titre principal" value="${escapeAttr(s.title)}" data-index="${i}" data-field="title">
+            <input type="text" placeholder="Sous-titre (optionnel)" value="${escapeAttr(s.subtitle)}" data-index="${i}" data-field="subtitle">
+            <div class="drop-zone ${hasImg ? 'has-image' : ''}" data-index="${i}" role="button" tabindex="0">
+              ${hasImg ? `<img src="${s.image.src}" alt="Preview">` : '<span>Glisse une capture ici ou clique pour choisir</span><span style="font-size:0.75rem">(idéalement 1290×2796)</span>'}
+            </div>
+            <button type="button" class="btn secondary" data-remove="${i}" style="margin-top:8px">Supprimer</button>
+          </div>`;
+      }).join('');
+
+      slideListEl.querySelectorAll('input[data-field]').forEach((el) => {
+        el.addEventListener('input', () => {
+          const idx = +el.dataset.index;
+          const field = el.dataset.field;
+          if (slides[idx]) slides[idx][field] = el.value;
+          redrawPreview();
+        });
+      });
+      slideListEl.querySelectorAll('.drop-zone').forEach((zone) => {
+        const idx = +zone.dataset.index;
+        zone.addEventListener('click', () => { fileInput.dataset.forIndex = idx; fileInput.click(); });
+        zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('dragover');
+          const f = e.dataTransfer?.files?.[0];
+          if (f) setSlideImage(idx, f);
+        });
+      });
+      slideListEl.querySelectorAll('[data-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = +btn.dataset.remove;
+          slides.splice(idx, 1);
+          syncSelect();
+          renderSlideCards();
+        });
+      });
+    }
+
+    function escapeAttr(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    fileInput.addEventListener('change', () => {
+      const idx = fileInput.dataset.forIndex;
+      if (idx === undefined) return;
+      const f = fileInput.files?.[0];
+      if (f) setSlideImage(parseInt(idx, 10), f);
+      fileInput.value = '';
+      renderSlideCards();
+    });
+
+    currentSlideSelect.addEventListener('change', redrawPreview);
+    downloadBtn.addEventListener('click', () => {
+      const i = parseInt(currentSlideSelect.value, 10) || 0;
+      renderSlide(i);
+      const { w, h } = getSize();
+      const a = document.createElement('a');
+      a.download = `revealio-app-store-${w}x${h}-slide-${i + 1}.png`;
+      a.href = preview.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('sizeSelect').addEventListener('change', resizeCanvas);
+    document.getElementById('layoutSelect').addEventListener('change', redrawPreview);
+
+    const mockupDrop = document.getElementById('mockupDrop');
+    mockupDrop.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') mockupInput.click(); });
+    mockupDrop.addEventListener('dragover', (e) => { e.preventDefault(); mockupDrop.classList.add('dragover'); });
+    mockupDrop.addEventListener('dragleave', () => mockupDrop.classList.remove('dragover'));
+    mockupDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      mockupDrop.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f && f.type.startsWith('image/')) loadMockup(f);
+    });
+    mockupInput.addEventListener('change', () => {
+      const f = mockupInput.files?.[0];
+      if (f) loadMockup(f);
+    });
+
+    function loadMockup(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      if (mockupBlobUrl) URL.revokeObjectURL(mockupBlobUrl);
+      mockupBlobUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onerror = () => {
+        mockupDrop.innerHTML = 'Erreur de chargement. Réessaie. — <u>choisir un fichier</u>';
+        mockupDrop.classList.remove('has-image');
+      };
+      img.onload = () => {
+        mockupImage = img;
+        mockupDrop.innerHTML = `Mockup chargé (${img.naturalWidth}×${img.naturalHeight}) — <u>changer</u>`;
+        mockupDrop.classList.add('has-image');
+        const prevEl = document.getElementById('mockupPreview');
+        if (prevEl) {
+          prevEl.style.display = 'block';
+          prevEl.innerHTML = '';
+          const thumb = document.createElement('img');
+          thumb.src = mockupBlobUrl;
+          thumb.alt = 'Mockup';
+          thumb.style.display = 'block';
+          thumb.style.maxWidth = '100%';
+          thumb.style.height = 'auto';
+          prevEl.appendChild(thumb);
+        }
+        if (img.decode) {
+          img.decode().then(() => redrawPreview()).catch(() => redrawPreview());
+        } else {
+          redrawPreview();
+        }
+      };
+      img.src = mockupBlobUrl;
+    }
+
+    ['screenLeft', 'screenTop', 'screenWidth', 'screenHeight', 'screenInset'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', redrawPreview);
+      document.getElementById(id)?.addEventListener('change', redrawPreview);
+    });
+
+    addSlideBtn.addEventListener('click', () => addSlide({}));
+
+    document.querySelectorAll('.presets button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const n = parseInt(btn.dataset.preset, 10);
+        const p = PRESETS[n];
+        if (p) addSlide({ title: p.title, subtitle: p.subtitle, hint: p.hint });
+      });
+    });
+
+    syncSelect();
+    resizeCanvas();
+    renderSlideCards();
+  </script>
+</body>
+</html>

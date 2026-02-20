@@ -148,6 +148,11 @@ h1 {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.badge-base {
+  color: var(--accent);
+  border-color: var(--accent-subtle);
+}
+
 /* Form */
 .form {
   background: var(--bg-card);
@@ -268,8 +273,59 @@ h1 {
   display: none !important;
 }
 
+.creator-wallet-block .badge-base {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
 .creator-wallet-block input {
   max-width: 100%;
+}
+
+.payment-fiat {
+  margin-top: 0.25rem;
+}
+
+.payment-amount-row {
+  margin-top: 0.5rem;
+}
+
+.payment-amount-row.hidden {
+  display: none !important;
+}
+
+.payment-amount-triple {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.payment-amount-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.payment-amount-cell-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.payment-amount-cell input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.payment-amount-cell input:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .field-hint {
@@ -550,6 +606,24 @@ h1 {
   text-decoration: underline;
 }
 
+.open-in-app-wrap {
+  margin-top: 1rem;
+}
+
+.open-in-app-wrap.hidden {
+  display: none !important;
+}
+
+.open-in-app-link {
+  font-size: 0.875rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.open-in-app-link:hover {
+  text-decoration: underline;
+}
+
 /* Payment overlay (reveal page) – unmissable “popup” when payment required */
 .payment-overlay {
   position: fixed;
@@ -765,6 +839,33 @@ h1 {
   font-size: 0.8rem;
 }
 
+.payment-overlay-open-wallet {
+  margin: 0.75rem 0 0;
+}
+.payment-overlay-open-wallet.hidden {
+  display: none !important;
+}
+.payment-overlay-open-wallet .btn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+  min-width: 10rem;
+}
+.payment-overlay-fallback {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin: 0.5rem 0 0;
+}
+.payment-overlay-fallback a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.payment-overlay-fallback a:hover {
+  text-decoration: underline;
+}
+.payment-overlay-fallback.hidden {
+  display: none;
+}
 .payment-overlay-hint {
   font-size: 0.75rem;
   color: var(--text-dim);

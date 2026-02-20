@@ -7,18 +7,51 @@ const copyBtn = document.getElementById('copy');
 const ttlSelect = document.getElementById('ttl');
 const requirePaymentCheck = document.getElementById('requirePayment');
 const paymentOptions = document.getElementById('paymentOptions');
-const paymentAmountInput = document.getElementById('paymentAmount');
-const paymentChainSelect = document.getElementById('paymentChain');
 const paymentAssetSelect = document.getElementById('paymentAsset');
-const paymentAmountLabel = document.getElementById('paymentAmountLabel');
+const BASE_CHAIN_ID = 8453;
 const resultPayment = document.getElementById('resultPayment');
 const resultAmount = document.getElementById('resultAmount');
-const resultChain = document.getElementById('resultChain');
 const paymentAddressInput = document.getElementById('paymentAddress');
 const copyAddressBtn = document.getElementById('copyAddress');
 const creatorWalletBlock = document.getElementById('creatorWalletBlock');
+const paymentAmountRowEth = document.getElementById('paymentAmountRowEth');
+const paymentAmountEth = document.getElementById('paymentAmountEth');
+const paymentAmountEur = document.getElementById('paymentAmountEur');
+const paymentAmountUsd = document.getElementById('paymentAmountUsd');
 
-let factoryChainIds = [];
+let ethPrice = { usd: null, eur: null };
+
+function formatFiat(n) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return '0.00';
+  return num.toFixed(2);
+}
+
+async function fetchEthPrice() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd,eur');
+    const d = await r.json();
+    if (d?.ethereum?.usd != null) ethPrice.usd = d.ethereum.usd;
+    if (d?.ethereum?.eur != null) ethPrice.eur = d.ethereum.eur;
+    syncAmountFromEth();
+  } catch (_) {}
+}
+
+function getAmountEth() {
+  const raw = (paymentAmountEth?.value || '').trim().replace(',', '.');
+  return parseFloat(raw) || 0;
+}
+
+function syncAmountFromEth() {
+  const eth = getAmountEth();
+  if (paymentAmountEur && ethPrice.eur != null) paymentAmountEur.value = formatFiat(eth * ethPrice.eur);
+  if (paymentAmountUsd && ethPrice.usd != null) paymentAmountUsd.value = formatFiat(eth * ethPrice.usd);
+}
+
+function updateAmountVisibility() {
+  if (paymentAmountRowEth) paymentAmountRowEth.classList.toggle('hidden', !requirePaymentCheck?.checked);
+  if (requirePaymentCheck?.checked) syncAmountFromEth();
+}
 
 /** Prefer MetaMask (or first non-Phantom). Phantom often breaks on eth_sendTransaction (toLowerCase). */
 function getEthereumProvider() {
@@ -33,53 +66,40 @@ function getEthereumProvider() {
   return e;
 }
 
-requirePaymentCheck.addEventListener('change', () => {
-  paymentOptions.classList.toggle('hidden', !requirePaymentCheck.checked);
-  updateCreatorWalletVisibility();
-});
-
-async function loadFactoryChains() {
-  try {
-    const r = await fetch('/api/payment/factory-chains');
-    if (r.ok) {
-      const { chainIds } = await r.json();
-      factoryChainIds = Array.isArray(chainIds) ? chainIds : [];
+if (requirePaymentCheck) {
+  requirePaymentCheck.addEventListener('change', () => {
+    if (paymentOptions) paymentOptions.classList.toggle('hidden', !requirePaymentCheck.checked);
+    updateCreatorWalletVisibility();
+    updateAmountVisibility();
+    if (requirePaymentCheck.checked && paymentAssetSelect?.value === 'ETH') {
+      if (ethPrice.usd == null && ethPrice.eur == null) fetchEthPrice();
+      else syncAmountFromEth();
     }
-  } catch (_) {}
+  });
 }
 
 function updateCreatorWalletVisibility() {
   if (!creatorWalletBlock) return;
-  const chainId = Number(paymentChainSelect?.value);
-  const asset = paymentAssetSelect?.value;
-  const hasFactory = factoryChainIds.includes(chainId) && asset === 'ETH';
-  creatorWalletBlock.classList.toggle('hidden', !hasFactory);
+  creatorWalletBlock.classList.toggle('hidden', !requirePaymentCheck?.checked);
 }
 
 async function loadChains() {
   try {
-    await loadFactoryChains();
-    const r = await fetch('/api/payment/chains');
-    if (r.ok) {
-      const { chains } = await r.json();
-      if (Array.isArray(chains) && chains.length) {
-        paymentChainSelect.innerHTML = chains.map((c) => `<option value="${c.chainId}">${c.name}</option>`).join('');
-        await loadAssetsForChain(Number(paymentChainSelect.value));
-      }
-    }
+    fetchEthPrice();
+    await loadAssetsForChain(BASE_CHAIN_ID);
     updateCreatorWalletVisibility();
+    updateAmountVisibility();
   } catch (_) {}
 }
 
 async function loadAssetsForChain(chainId) {
   try {
     const r = await fetch(`/api/payment/assets?chainId=${chainId}`);
-    if (r.ok) {
+    if (r.ok && paymentAssetSelect) {
       const { assets } = await r.json();
-      if (Array.isArray(assets) && assets.length) {
-        paymentAssetSelect.innerHTML = assets.map((a) => `<option value="${a}">${a}</option>`).join('');
-        paymentAmountLabel.textContent = `Amount (${paymentAssetSelect.value})`;
-        paymentAmountInput.placeholder = paymentAssetSelect.value === 'ETH' ? '0.001' : '1';
+      const ethOnly = Array.isArray(assets) ? assets.filter((a) => a === 'ETH') : ['ETH'];
+      if (ethOnly.length) {
+        paymentAssetSelect.innerHTML = ethOnly.map((a) => `<option value="${a}">${a}</option>`).join('');
       }
     }
   } catch (_) {}
@@ -87,20 +107,37 @@ async function loadAssetsForChain(chainId) {
 
 loadChains();
 
-paymentChainSelect.addEventListener('change', () => {
-  loadAssetsForChain(Number(paymentChainSelect.value));
-  updateCreatorWalletVisibility();
-});
+if (paymentAssetSelect) {
+  paymentAssetSelect.addEventListener('change', () => {
+    updateAmountVisibility();
+    if (ethPrice.usd != null || ethPrice.eur != null) syncAmountFromEth();
+  });
+}
 
-paymentAssetSelect.addEventListener('change', () => {
-  const asset = paymentAssetSelect.value;
-  paymentAmountLabel.textContent = `Amount (${asset})`;
-  paymentAmountInput.placeholder = asset === 'ETH' ? '0.001' : '1';
-  if (!paymentAmountInput.value || paymentAmountInput.value === '0.001' || paymentAmountInput.value === '1') {
-    paymentAmountInput.value = asset === 'ETH' ? '0.001' : '1';
-  }
-  updateCreatorWalletVisibility();
-});
+if (paymentAmountEth) {
+  paymentAmountEth.addEventListener('input', () => { syncAmountFromEth(); });
+  paymentAmountEth.addEventListener('change', () => { syncAmountFromEth(); });
+}
+if (paymentAmountEur) {
+  paymentAmountEur.addEventListener('input', () => {
+    if (ethPrice.eur == null) return;
+    const raw = (paymentAmountEur.value || '').trim().replace(',', '.');
+    const eur = parseFloat(raw) || 0;
+    const eth = eur / ethPrice.eur;
+    if (paymentAmountEth) paymentAmountEth.value = eth > 0 ? eth.toString() : '';
+    syncAmountFromEth();
+  });
+}
+if (paymentAmountUsd) {
+  paymentAmountUsd.addEventListener('input', () => {
+    if (ethPrice.usd == null) return;
+    const raw = (paymentAmountUsd.value || '').trim().replace(',', '.');
+    const usd = parseFloat(raw) || 0;
+    const eth = usd / ethPrice.usd;
+    if (paymentAmountEth) paymentAmountEth.value = eth > 0 ? eth.toString() : '';
+    syncAmountFromEth();
+  });
+}
 
 const submitBtn = document.getElementById('submit');
 const btnText = submitBtn?.querySelector('.btn-text');
@@ -120,17 +157,16 @@ form.addEventListener('submit', async (e) => {
 
   setSubmitLoading(true);
   const ttlMinutes = Number(ttlSelect.value) || 1440;
-  const requirePayment = requirePaymentCheck.checked;
-  const paymentAmount = (paymentAmountInput.value || '0.001').trim().replace(',', '.');
+  const requirePayment = requirePaymentCheck?.checked ?? false;
+  const paymentAmount = (document.getElementById('paymentAmountEth')?.value || '0.001').trim().replace(',', '.');
   const creatorWallet = document.getElementById('creatorWallet').value.trim();
 
   const body = { ttlMinutes };
   if (requirePayment) {
     body.requirePayment = true;
-    body.paymentChainId = Number(paymentChainSelect.value);
-    const asset = paymentAssetSelect.value;
-    body.paymentAsset = asset;
-    body.paymentAmount = paymentAmount || (asset === 'ETH' ? '0.001' : '1');
+    body.paymentChainId = BASE_CHAIN_ID;
+    body.paymentAsset = 'ETH';
+    body.paymentAmount = paymentAmount || '0.001';
     if (creatorWallet) body.creatorWallet = creatorWallet;
   }
 
@@ -169,7 +205,6 @@ form.addEventListener('submit', async (e) => {
   if (payment) {
     resultPayment.classList.remove('hidden');
     resultAmount.textContent = payment.amount + ' ' + (payment.asset || 'ETH');
-    resultChain.textContent = (payment.chainName || 'the chosen chain');
     const feeEl = document.getElementById('resultFee');
     if (payment.feePercent > 0) {
       feeEl.textContent = `Platform fee: ${payment.feePercent}%.`;
@@ -193,7 +228,7 @@ form.addEventListener('submit', async (e) => {
       deployNoFactory.classList.add('hidden');
       if (addrRes.needsDeploy) {
         deployText.classList.remove('hidden');
-        deployText.textContent = 'To get a unique deposit address (90% to you, 10% to platform), deploy it now. You pay the gas.';
+        deployText.textContent = 'We will ask you to deploy a unique deposit address. A transaction to deploy this address will need to be paid.';
         deployBtn.classList.remove('hidden');
         deployBtn.disabled = false;
         deployStatus.classList.add('hidden');
@@ -205,7 +240,7 @@ form.addEventListener('submit', async (e) => {
         deployText.classList.add('hidden');
         deployBtn.classList.add('hidden');
         const chainLabel = addrRes.chainName || payment.chainName || 'this chain';
-        deployNoFactory.textContent = `No factory for ${chainLabel} — address below is the standard one (no 90% split). Use Base (chain 8453) for 90% split, or add REVEALIO_FACTORY_<chainId> in server .env.`;
+        deployNoFactory.textContent = `Address below is the standard one. Deploy a unique address for your funds (see above).`;
         deployNoFactory.classList.remove('hidden');
         paymentAddrInput.value = addrRes.address || payment.address || '';
         paymentAddrInput.placeholder = '';
@@ -215,20 +250,34 @@ form.addEventListener('submit', async (e) => {
       paymentAddrInput.value = addrRes.address || payment.address || '';
       paymentAddrInput.placeholder = '';
     }
+    const resultLinkSection = document.getElementById('resultLinkSection');
+    const resultLinkDeployHint = document.getElementById('resultLinkDeployHint');
+    if (creatorWallet && addrRes.needsDeploy && !addrRes.address) {
+      if (resultLinkSection) resultLinkSection.classList.add('hidden');
+      if (resultLinkDeployHint) resultLinkDeployHint.classList.remove('hidden');
+    } else {
+      if (resultLinkSection) resultLinkSection.classList.remove('hidden');
+      if (resultLinkDeployHint) resultLinkDeployHint.classList.add('hidden');
+    }
   } else {
     resultPayment.classList.add('hidden');
+    const resultLinkSection = document.getElementById('resultLinkSection');
+    const resultLinkDeployHint = document.getElementById('resultLinkDeployHint');
+    if (resultLinkSection) resultLinkSection.classList.remove('hidden');
+    if (resultLinkDeployHint) resultLinkDeployHint.classList.add('hidden');
   }
 
   form.reset();
-  requirePaymentCheck.checked = false;
-  paymentOptions.classList.add('hidden');
-  paymentChainSelect.selectedIndex = 0;
-  paymentAssetSelect.selectedIndex = 0;
-  paymentAmountLabel.textContent = 'Amount (ETH)';
-  paymentAmountInput.value = '0.001';
-  paymentAmountInput.placeholder = '0.001';
-  document.getElementById('creatorWallet').value = '';
-  copyBtn.focus();
+  if (requirePaymentCheck) requirePaymentCheck.checked = false;
+  if (paymentOptions) paymentOptions.classList.add('hidden');
+  if (paymentAssetSelect) paymentAssetSelect.selectedIndex = 0;
+  if (paymentAmountEth) paymentAmountEth.value = '0.001';
+  if (paymentAmountEur) paymentAmountEur.value = '';
+  if (paymentAmountUsd) paymentAmountUsd.value = '';
+  syncAmountFromEth();
+  const creatorWalletEl = document.getElementById('creatorWallet');
+  if (creatorWalletEl) creatorWalletEl.value = '';
+  if (copyBtn) copyBtn.focus();
   } finally {
     setSubmitLoading(false);
   }
@@ -322,6 +371,10 @@ deployBtn?.addEventListener('click', async () => {
       if (addrRes.address) {
         document.getElementById('paymentAddress').value = addrRes.address;
         deployBlock.classList.add('hidden');
+        const resultLinkSection = document.getElementById('resultLinkSection');
+        const resultLinkDeployHint = document.getElementById('resultLinkDeployHint');
+        if (resultLinkSection) resultLinkSection.classList.remove('hidden');
+        if (resultLinkDeployHint) resultLinkDeployHint.classList.add('hidden');
         setDeployLoading(false);
         statusEl.classList.add('hidden');
         return;

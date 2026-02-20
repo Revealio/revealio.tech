@@ -91,10 +91,32 @@ function getPayment(id) {
   return paymentAddresses.get(id) || null;
 }
 
+const PAID_EXTEND_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours pour révéler après paiement
+const PAYMENT_VIEW_EXTEND_MS = 24 * 60 * 60 * 1000; // 24h à chaque vue de la page paiement (évite expiration au refresh)
+
+/** Prolonge l’expiration quand on consulte la page paiement (secret payant non encore payé). */
+function extendExpiryForPaymentView(id) {
+  const entry = secrets.get(id);
+  if (!entry || !entry.requiresPayment) return;
+  if (paymentAddresses.get(id)?.paidAt != null) return;
+  const minExpiry = Date.now() + PAYMENT_VIEW_EXTEND_MS;
+  const maxExpiry = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  if (entry.expiresAt < minExpiry) {
+    entry.expiresAt = Math.min(minExpiry, maxExpiry);
+  }
+}
+
 function markPaid(id) {
   const p = paymentAddresses.get(id);
   if (!p) return false;
   p.paidAt = Date.now();
+  const entry = secrets.get(id);
+  if (entry) {
+    const minExpiry = Date.now() + PAID_EXTEND_TTL_MS;
+    if (entry.expiresAt < minExpiry) {
+      entry.expiresAt = minExpiry;
+    }
+  }
   return true;
 }
 
@@ -117,6 +139,7 @@ export default {
   set,
   update,
   consume,
+  extendExpiryForPaymentView,
   setPayment,
   updatePaymentConfirmations,
   updatePaymentAddress,

@@ -7,9 +7,11 @@
   <link rel="apple-touch-icon" href="/img/favicon.svg">
   <title>Revealio — One-time secret link</title>
   <meta name="description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs, server never sees your secret.">
+  <link rel="canonical" href="https://revealio.tech/">
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://revealio.tech/">
+  <meta property="og:site_name" content="Revealio">
   <meta property="og:title" content="Revealio — One-time secret link">
   <meta property="og:description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs, server never sees your secret.">
   <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
@@ -19,7 +21,8 @@
   <meta name="twitter:title" content="Revealio — One-time secret link">
   <meta name="twitter:description" content="Share a secret via an encrypted one-time link. E2E encrypted, no logs.">
   <meta name="twitter:image" content="https://revealio.tech/img/og-revealio.png">
-  <link rel="stylesheet" href="/css/style.css">
+  <meta name="theme-color" content="#0d0d0d">
+  <link rel="stylesheet" href="/css/style.css?v=2">
 </head>
 <body>
   <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
@@ -57,25 +60,31 @@
           <span>Require micro-payment to unlock</span>
         </label>
         <div id="paymentOptions" class="payment-options hidden">
-          <label for="paymentChain">Chain</label>
-          <select id="paymentChain" name="paymentChain">
-            <option value="8453">Base</option>
-            <option value="42161">Arbitrum</option>
-            <option value="1">Ethereum</option>
-            <option value="10">Optimism</option>
-          </select>
-          <label for="paymentAsset">Payment method</label>
+          <label for="paymentAsset">Asset (ETH)</label>
           <select id="paymentAsset" name="paymentAsset">
             <option value="ETH">ETH</option>
-            <option value="USDC">USDC</option>
-            <option value="USDT">USDT</option>
           </select>
-          <label for="paymentAmount" id="paymentAmountLabel">Amount (ETH)</label>
-          <input type="text" id="paymentAmount" name="paymentAmount" value="0.001" placeholder="0.001" inputmode="decimal">
+          <div id="paymentAmountRowEth" class="payment-amount-row hidden">
+            <label>Amount</label>
+            <div class="payment-amount-triple">
+              <div class="payment-amount-cell">
+                <label for="paymentAmountEth" class="payment-amount-cell-label">ETH</label>
+                <input type="text" id="paymentAmountEth" value="0.001" placeholder="0.001" inputmode="decimal">
+              </div>
+              <div class="payment-amount-cell">
+                <label for="paymentAmountEur" class="payment-amount-cell-label">€</label>
+                <input type="text" id="paymentAmountEur" placeholder="0.00" inputmode="decimal">
+              </div>
+              <div class="payment-amount-cell">
+                <label for="paymentAmountUsd" class="payment-amount-cell-label">$</label>
+                <input type="text" id="paymentAmountUsd" placeholder="0.00" inputmode="decimal">
+              </div>
+            </div>
+          </div>
           <div id="creatorWalletBlock" class="creator-wallet-block hidden">
-            <label for="creatorWallet">Your wallet to receive 90% (optional)</label>
+            <label for="creatorWallet">Your wallet to receive your funds</label>
             <input type="text" id="creatorWallet" name="creatorWallet" placeholder="0x…" autocomplete="off">
-            <p class="field-hint">Deploy a unique deposit address (you pay gas); 90% to you, 10% to platform. RevealioFactory on this chain.</p>
+            <p class="field-hint">We will ask you to deploy a unique deposit address. A transaction to deploy this address will need to be paid.</p>
           </div>
         </div>
       </div>
@@ -86,23 +95,22 @@
     </form>
 
     <div id="result" class="result hidden">
-      <p>Link created. Share it once — it will only work the first time it’s opened.</p>
       <div id="resultPayment" class="result-payment hidden">
-        <p class="result-payment-title">Payment required</p>
+        <p class="result-payment-title">Deployment required</p>
         <div id="paymentAddressLoading" class="payment-address-loading hidden">
           <span class="payment-address-spinner"></span>
           <span>Generating address…</span>
         </div>
         <div id="deployForwarderBlock" class="deploy-forwarder hidden">
-          <p class="deploy-forwarder-text" id="deployForwarderText">To get a unique deposit address (90% to you, 10% to platform), deploy it now. You pay the gas.</p>
+          <p class="deploy-forwarder-text" id="deployForwarderText">We will ask you to deploy a unique deposit address. A transaction to deploy this address will need to be paid.</p>
           <button type="button" id="deployForwarderBtn" class="btn btn-primary">
-            <span class="btn-text">Deploy deposit address</span>
+            <span class="btn-text">Deploy on Base</span>
             <span class="btn-loader hidden" aria-hidden="true"></span>
           </button>
           <p id="deployForwarderNoFactory" class="deploy-forwarder-no-factory hidden"></p>
           <p id="deployForwarderStatus" class="deploy-forwarder-status hidden"></p>
         </div>
-        <p id="resultPaymentDesc" class="result-payment-desc">Recipient must send <strong id="resultAmount"></strong> on <strong id="resultChain"></strong> to the address below.</p>
+        <p id="resultPaymentDesc" class="result-payment-desc">Recipient must send <strong id="resultAmount"></strong> ETH (on any EVM chain) to the address below.</p>
         <p id="resultFee" class="result-fee hidden"></p>
         <label>Deposit address</label>
         <div class="url-wrap">
@@ -110,12 +118,15 @@
           <button type="button" id="copyAddress" class="btn btn-secondary btn-sm">Copy</button>
         </div>
       </div>
+      <div id="resultLinkSection">
       <label>Link to share (key is in the URL after #)</label>
       <div class="url-wrap">
         <input type="text" id="url" readonly>
         <button type="button" id="copy" class="btn btn-secondary btn-sm">Copy</button>
       </div>
       <p class="warn">Don’t share this link over an insecure channel. The decryption key is in the URL (after #).</p>
+      </div>
+      <p id="resultLinkDeployHint" class="field-hint hidden">Deploy your deposit address above, then the link to share will appear here.</p>
     </div>
 
     <footer class="site-footer">
@@ -138,8 +149,8 @@
       </nav>
     </footer>
   </main>
-  <script type="module" src="/js/create.js"></script>
-  <script src="/js/particles.js"></script>
-  <script src="/js/footer.js"></script>
+  <script type="module" src="/js/create.js?v=2"></script>
+  <script src="/js/particles.js?v=2"></script>
+  <script src="/js/footer.js?v=2"></script>
 </body>
 </html>

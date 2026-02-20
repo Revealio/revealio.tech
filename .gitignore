@@ -9,6 +9,7 @@ public/js/crypto.js
 
 # Deploy and verify scripts: not in public repo
 script/
-
+mobile/
+cache/
 # Images / assets: not in public repo
 public/img/

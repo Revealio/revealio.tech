@@ -7,9 +7,11 @@
   <link rel="apple-touch-icon" href="/img/favicon.svg">
   <title>Revealio — One-time secret</title>
   <meta name="description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
-  <!-- Open Graph (og:url set by script to the actual shared link) -->
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Open Graph: og:url set by script to the actual shared link for correct preview when pasted -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://revealio.tech/">
+  <meta property="og:site_name" content="Revealio">
   <meta property="og:title" content="Revealio — One-time secret">
   <meta property="og:description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
   <meta property="og:image" content="https://revealio.tech/img/og-revealio.png">
@@ -18,7 +20,8 @@
   <meta name="twitter:title" content="Revealio — One-time secret">
   <meta name="twitter:description" content="One-time secret link. Open once to reveal — E2E encrypted, no logs.">
   <meta name="twitter:image" content="https://revealio.tech/img/og-revealio.png">
-  <link rel="stylesheet" href="/css/style.css">
+  <meta name="theme-color" content="#0d0d0d">
+  <link rel="stylesheet" href="/css/style.css?v=4">
 </head>
 <body>
   <canvas id="particles-canvas" class="particles-canvas" aria-hidden="true"></canvas>
@@ -37,6 +40,9 @@
 
     <div id="state" class="state">
       <p id="msg">Loading…</p>
+      <p id="openInAppWrap" class="open-in-app-wrap hidden">
+        <a id="openInAppLink" href="#" class="open-in-app-link">Open in Revealio app</a>
+      </p>
       <button type="button" id="reveal" class="btn btn-primary hidden">Reveal secret</button>
       <p id="txLinkWrap" class="tx-link-wrap hidden">
         <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" class="tx-link">View transaction</a>
@@ -69,6 +75,12 @@
           <input type="text" id="pay-address" readonly>
           <button type="button" id="copy-address" class="btn btn-primary btn-sm">Copy address</button>
         </div>
+        <p id="payWithWalletStatus" class="payment-overlay-hint hidden"></p>
+        <p id="openInWalletWrap" class="payment-overlay-open-wallet hidden">
+          <button type="button" id="openInWalletBtn" class="btn btn-primary">Pay with wallet</button>
+        </p>
+        <p id="openInWalletFallback" class="payment-overlay-fallback hidden">Or open in: <a id="walletLinkMetamask" href="#">MetaMask</a> · <a id="walletLinkRainbow" href="#">Rainbow</a> · <a id="walletLinkTrust" href="#">Trust</a></p>
+        <p id="openInWalletHint" class="payment-overlay-hint hidden">Or copy the address above and send the amount from your wallet.</p>
         <p class="payment-overlay-hint">Page updates automatically. Valid after 5 block confirmations.</p>
       </div>
     </div>
@@ -102,14 +114,8 @@
       </nav>
     </footer>
   </main>
-  <script>
-    (function () {
-      var u = document.querySelector('meta[property="og:url"]');
-      if (u) u.setAttribute('content', location.href);
-    })();
-  </script>
-  <script type="module" src="/js/reveal.js"></script>
-  <script src="/js/particles.js"></script>
-  <script src="/js/footer.js"></script>
+  <script type="module" src="/js/reveal.js?v=4"></script>
+  <script src="/js/particles.js?v=4"></script>
+  <script src="/js/footer.js?v=4"></script>
 </body>
 </html>
