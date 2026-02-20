@@ -26,3 +26,4 @@ One-time secret link: share a secret via an encrypted link that works once. E2E 
 ## Tech
 
 Node, Express, client-side AES (Web Crypto), optional EVM payment (Base, etc.).
+# revealio.tech
